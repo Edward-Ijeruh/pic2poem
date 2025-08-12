@@ -1,103 +1,133 @@
-import Image from "next/image";
+"use client";
 
+import { useEffect, useState } from "react";
+import { Upload, Copy, Sparkles, Check } from "lucide-react";
+import { generatePoem } from "@/lib/gemini";
+
+// home page export
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [image, setImage] = useState<string | null>(null);
+  const [poem, setPoem] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [loadingDots, setLoadingDots] = useState(".");
+  const [copied, setCopied] = useState(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // simulates dots for poem loading state
+  useEffect(() => {
+    if (!loading) return;
+    const interval = setInterval(() => {
+      setLoadingDots((prev) => (prev.length < 3 ? prev + "." : "."));
+    }, 500);
+    return () => clearInterval(interval);
+  }, [loading]);
+
+  // fxn to upload image
+  function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => setImage(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  }
+
+  // fxn to generate poem
+  async function handleGeneratePoem() {
+    if (!image) return;
+    setLoading(true);
+    setPoem("");
+
+    try {
+      const result = await generatePoem(image);
+      setPoem(result);
+    } catch (err) {
+      console.error(err);
+      setPoem("Oops! Something went wrong generating your poem.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // fxn for copy poem button
+  function handleCopy() {
+    if (!poem) return;
+    navigator.clipboard.writeText(poem);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-white flex flex-col items-center px-4 py-10">
+      {/* hero section */}
+      <header className="text-center mb-10">
+        <h1 className="text-2xl md:text-4xl font-bold font-literata text-purple-800 mb-2">
+          Pic2Poem
+        </h1>
+        <p className="text-sm md:text-lg text-gray-600">
+          Upload an image, let AI weave its story into poetry ✨
+        </p>
+      </header>
+
+      {/* upload area */}
+      <label className="border-2 border-dashed border-purple-300 rounded-xl p-8 w-70 md:w-full max-w-md flex flex-col items-center gap-4 cursor-pointer hover:border-purple-500 transition-colors">
+        <Upload size={40} className="text-purple-500" />
+        <span className="text-gray-500">Click to image here</span>
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleImageUpload}
+        />
+      </label>
+
+      {/* image preview and poem */}
+      {image && (
+        <div className="mt-8 w-full max-w-4xl flex flex-col md:flex-row gap-6">
+          <img
+            src={image}
+            alt="Uploaded preview"
+            className="w-3/4 sm:w-2/3 md:w-1/2 mx-auto rounded-lg shadow-lg object-cover"
+          />
+          <div className="flex-1 bg-white p-6 rounded-lg shadow-lg flex flex-col justify-between">
+            <div className="flex-1">
+              {loading ? (
+                <p className="animate-pulse text-gray-400">
+                  Generating your poem{loadingDots}
+                </p>
+              ) : (
+                <p className="whitespace-pre-line text-gray-800 font-literata">
+                  {poem || "Your poem will appear here."}
+                </p>
+              )}
+            </div>
+            <div className="flex gap-3 mt-4 justify-center">
+              {/* generate poem button */}
+              <button
+                onClick={handleGeneratePoem}
+                className="flex items-center gap-2 px-2 md:px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm md:text-lg cursor-pointer"
+              >
+                <Sparkles size={18} /> Generate Poem
+              </button>
+              {/* copy poem button */}
+              <button
+                onClick={handleCopy}
+                className="flex items-center gap-2 px-2 md:px-4 py-2 border border-purple-600 text-purple-600 rounded-lg hover:bg-purple-50 transition-colors text-sm md:text-lg cursor-pointer"
+                disabled={!poem}
+              >
+                {copied ? (
+                  <>
+                    <Check size={18} /> Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy size={18} /> Copy Poem
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      )}
     </div>
   );
 }
