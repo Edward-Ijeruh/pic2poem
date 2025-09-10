@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Upload, Copy, Sparkles, Check } from "lucide-react";
 import { generatePoem } from "@/lib/gemini";
+import { useTypingEffect } from "@/components/useTypingEffect";
 
 // home page export
 export default function Home() {
@@ -95,7 +96,7 @@ export default function Home() {
                   Generating your poem{loadingDots}
                 </p>
               ) : (
-                <p className="whitespace-pre-line text-gray-800 font-literata">
+                <p className="bg-white/90 backdrop-blur-sm p-6 rounded-lg shadow-md font-literata text-lg leading-relaxed">
                   {poem || "Your poem will appear here."}
                 </p>
               )}
